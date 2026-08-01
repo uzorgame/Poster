@@ -2,7 +2,7 @@
 
 Turn any place on earth into a print-ready map poster, in the browser.
 
-**[Open the app](https://uzorgame.github.io/Poster/)**
+**[Open the app](https://uz-or.com/Poster/)**
 
 ## Why this exists
 
