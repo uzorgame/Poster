@@ -96,11 +96,31 @@ function buildSpec(): PosterSpec {
   }
 }
 
+let previewAspect = 1
+
+/** Fits the poster inside its pane without cropping it, whichever way the pane is shaped. */
+function fitPreview(): void {
+  const wrap = previewEl.parentElement
+  if (!wrap) return
+  const style = getComputedStyle(wrap)
+  const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
+  const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
+  const availableW = wrap.clientWidth - padX
+  const availableH = wrap.clientHeight - padY
+  if (availableW <= 0 || availableH <= 0) return
+
+  const byWidth = availableW / previewAspect
+  const height = Math.min(byWidth, availableH)
+  previewEl.style.height = `${Math.floor(height)}px`
+  previewEl.style.width = `${Math.floor(height * previewAspect)}px`
+}
+
 function redraw(): void {
   const spec = buildSpec()
   picker.showBbox(spec.bbox)
   view.update(spec, dataVersion)
-  previewEl.style.aspectRatio = String(spec.aspect)
+  previewAspect = spec.aspect
+  fitPreview()
 }
 
 /** Typing is continuous; repainting on every keystroke is not worth it. */
@@ -201,7 +221,10 @@ function slug(value: string): string {
   )
 }
 
-window.addEventListener('resize', () => picker.resize())
+window.addEventListener('resize', () => {
+  picker.resize()
+  fitPreview()
+})
 
 // The panel and the map are built once at module scope, so a hot update would leave the
 // old DOM on screen wired to listeners from the previous module instance — controls that

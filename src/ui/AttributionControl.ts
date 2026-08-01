@@ -8,26 +8,25 @@ import type { IControl, Map as MapLibreMap } from 'maplibre-gl'
  */
 export class AttributionControl implements IControl {
   private container: HTMLElement | null = null
-  private readonly credits: string[]
-
-  constructor(credits: string[]) {
-    this.credits = credits
-  }
 
   onAdd(_map: MapLibreMap): HTMLElement {
     const container = document.createElement('div')
-    container.className = 'maplibregl-ctrl attrib'
+    container.className = 'maplibregl-ctrl attrib notranslate'
+    container.setAttribute('translate', 'no')
 
     const toggle = document.createElement('button')
     toggle.type = 'button'
     toggle.className = 'attrib-toggle'
-    toggle.textContent = 'i'
+    toggle.textContent = '!'
     toggle.setAttribute('aria-label', 'Map data attribution')
     toggle.setAttribute('aria-expanded', 'false')
 
     const text = document.createElement('div')
     text.className = 'attrib-text'
-    text.innerHTML = this.credits.join(' · ')
+    // The licence is satisfied by a link people can actually follow, not by the word
+    // "contributors" sitting in a corner.
+    text.innerHTML =
+      '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · © CARTO'
 
     toggle.addEventListener('click', () => {
       const open = container.classList.toggle('open')

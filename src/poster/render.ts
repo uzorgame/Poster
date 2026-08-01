@@ -72,8 +72,7 @@ export function renderPoster(spec: PosterSpec): string {
 
 interface ProjectedGeometry {
   roads: Map<Tier, string>
-  ocean: string
-  inland: string
+  water: string
   green: string
   waterways: string
 }
@@ -118,8 +117,7 @@ function projectGeometry(spec: PosterSpec, layout: Layout): ProjectedGeometry {
 
   const projected: ProjectedGeometry = {
     roads,
-    ocean: areaPathData(spec.data, project, 'water', 'ocean'),
-    inland: areaPathData(spec.data, project, 'water', 'inland'),
+    water: areaPathData(spec.data, project, 'water'),
     green: areaPathData(spec.data, project, 'green'),
     waterways: linesToPath(spec.data.waterways.map((w) => w.points), project),
   }
@@ -139,18 +137,16 @@ export function renderMapBody(spec: PosterSpec, layout = layoutFor(spec.aspect, 
     parts.push(`<path d="${projected.green}" fill="${green}" stroke="none"/>`)
   }
 
-  const ocean = waterFill(theme, spec.water, 'ocean')
-  const inland = waterFill(theme, spec.water, 'inland')
-  if (ocean && projected.ocean) {
-    parts.push(`<path d="${projected.ocean}" fill="${ocean}" stroke="none"/>`)
-  }
-  if (inland && projected.inland) {
-    parts.push(`<path d="${projected.inland}" fill="${inland}" stroke="none"/>`)
-  }
-  if (inland && projected.waterways) {
-    parts.push(
-      `<path d="${projected.waterways}" fill="none" stroke="${inland}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`,
-    )
+  const water = waterFill(theme, spec.water)
+  if (water) {
+    if (projected.water) {
+      parts.push(`<path d="${projected.water}" fill="${water}" stroke="none"/>`)
+    }
+    if (projected.waterways) {
+      parts.push(
+        `<path d="${projected.waterways}" fill="none" stroke="${water}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`,
+      )
+    }
   }
 
   const geometry = projected.roads
@@ -247,15 +243,8 @@ function linesToPath(lines: [number, number][][], project: Project): string {
  * them, and still cuts real holes correctly because vector-tile inner rings wind the
  * opposite way.
  */
-function areaPathData(
-  data: MapData,
-  project: Project,
-  kind: 'water' | 'green',
-  water?: 'ocean' | 'inland',
-): string {
-  const rings = data.areas
-    .filter((a) => a.kind === kind && (!water || a.water === water))
-    .flatMap((a) => a.rings)
+function areaPathData(data: MapData, project: Project, kind: 'water' | 'green'): string {
+  const rings = data.areas.filter((a) => a.kind === kind).flatMap((a) => a.rings)
   if (!rings.length) return ''
   return rings
     .map((ring) =>

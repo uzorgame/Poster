@@ -36,10 +36,7 @@ export class Picker {
     })
 
     this.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
-    this.map.addControl(
-      new AttributionControl(['© OpenStreetMap contributors', '© CARTO']),
-      'bottom-left',
-    )
+    this.map.addControl(new AttributionControl(), 'bottom-left')
 
     this.map.on('load', () => {
       this.map.addSource('frame', { type: 'geojson', data: emptyFeature() })

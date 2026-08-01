@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Poster — map posters from anywhere</title>
     <meta name="description" content="Turn any place into a print-ready map poster. Free, open source, in your browser." />
+    <!-- The interface is English by design and the poster's own text is user-supplied, so
+         a browser translating the page only corrupts both — it turned the attribution
+         glyph into a Cyrillic letter and rewrote the OpenStreetMap credit. -->
+    <meta name="google" content="notranslate" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -12,7 +16,7 @@
       rel="stylesheet"
     />
   </head>
-  <body>
+  <body translate="no" class="notranslate">
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

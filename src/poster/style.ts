@@ -11,9 +11,11 @@ export interface Theme {
   label: string
   background: string
   ink: string
-  /** Open sea. */
-  ocean: string
-  /** Rivers, bays, lakes — a step lighter so a river reads against the sea it flows into. */
+  /**
+   * One tone for every kind of water. Splitting sea from river is technically possible —
+   * the tile schema marks the class — but on a poster it reads as an inconsistency rather
+   * than as information, because a bay and the sea it opens into are the same surface.
+   */
   water: string
   green: string
   dark: boolean
@@ -25,7 +27,6 @@ export const THEMES: Theme[] = [
     label: 'Paper',
     background: '#ffffff',
     ink: '#111111',
-    ocean: '#c2c9cf',
     water: '#d5dade',
     green: '#edf0e8',
     dark: false,
@@ -35,7 +36,6 @@ export const THEMES: Theme[] = [
     label: 'Sand',
     background: '#f4efe6',
     ink: '#23201c',
-    ocean: '#c6bfaf',
     water: '#d8d2c4',
     green: '#ebe6d8',
     dark: false,
@@ -45,7 +45,6 @@ export const THEMES: Theme[] = [
     label: 'Ink',
     background: '#12151a',
     ink: '#f2f3f5',
-    ocean: '#1d232b',
     water: '#2a323d',
     green: '#1a1f26',
     dark: true,
@@ -55,7 +54,6 @@ export const THEMES: Theme[] = [
     label: 'Blueprint',
     background: '#0f2740',
     ink: '#eaf1f8',
-    ocean: '#143050',
     water: '#1c3f66',
     green: '#14304f',
     dark: true,
@@ -70,15 +68,10 @@ export function findTheme(id: string): Theme {
 }
 
 /** Water at `deep` moves up to the tertiary-road value — the strongest move in the genre. */
-export function waterFill(
-  theme: Theme,
-  style: WaterStyle,
-  kind: 'ocean' | 'inland',
-): string | null {
+export function waterFill(theme: Theme, style: WaterStyle): string | null {
   if (style === 'off') return null
-  if (style === 'tint') return kind === 'ocean' ? theme.ocean : theme.water
-  const base = mix(theme.ink, theme.background, theme.dark ? 0.72 : 0.52)
-  return kind === 'ocean' ? base : mix(base, theme.background, 0.22)
+  if (style === 'tint') return theme.water
+  return mix(theme.ink, theme.background, theme.dark ? 0.72 : 0.52)
 }
 
 export function greenFill(theme: Theme, style: GreenStyle): string | null {
