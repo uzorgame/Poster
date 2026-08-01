@@ -1,0 +1,359 @@
+/* Design system carried over from uz-or.com, inverted to a light base:
+   the poster is the subject, so the interface stays quiet around it. */
+:root {
+  --bg: #ffffff;
+  --bg-alt: #f6f6f6;
+  --surface: #ffffff;
+  --text: #111111;
+  --text-2: #6b6b6b;
+  --text-3: #a0a0a0;
+  --border: rgba(0, 0, 0, 0.12);
+  --border-strong: rgba(0, 0, 0, 0.28);
+  --accent: #111111;
+
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --panel-w: 312px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg-alt);
+  -webkit-font-smoothing: antialiased;
+  /* The tool is a single screen; the page itself never scrolls. */
+  overflow: hidden;
+}
+
+#app {
+  display: grid;
+  grid-template-columns: var(--panel-w) 1fr;
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* ── Panel ── */
+.panel {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 18px 20px 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.panel-head .wordmark {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  font-weight: 500;
+}
+
+.tagline {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.45;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+input[type='text'],
+input[type='search'],
+select {
+  font-family: var(--font);
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 7px 10px;
+  width: 100%;
+  transition: border-color 0.2s var(--ease);
+}
+
+input:focus,
+select:focus {
+  outline: none;
+  border-color: var(--border-strong);
+}
+
+.search {
+  display: flex;
+  gap: 8px;
+}
+
+.search button {
+  flex: 0 0 auto;
+  padding: 0 16px;
+}
+
+.hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+button {
+  font-family: var(--font);
+  font-size: 12.5px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 7px 11px;
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+}
+
+button:hover {
+  border-color: var(--border-strong);
+}
+
+button.active {
+  background: var(--text);
+  border-color: var(--text);
+  color: #ffffff;
+}
+
+button.primary {
+  background: var(--text);
+  border-color: var(--text);
+  color: #ffffff;
+}
+
+button.primary:hover {
+  background: #000000;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+input[type='range'] {
+  width: 100%;
+  accent-color: var(--text);
+}
+
+.readout {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.readout span {
+  color: var(--text);
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.swatch {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  padding: 6px 8px;
+}
+
+.swatch span {
+  width: 14px;
+  height: 14px;
+  border: 1px solid;
+  border-radius: 1px;
+  display: inline-block;
+}
+
+.swatch.active span {
+  outline: 1px solid #ffffff;
+  outline-offset: -3px;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.checkbox input {
+  accent-color: var(--text);
+}
+
+.actions {
+  gap: 8px;
+}
+
+.status {
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+  min-height: 14px;
+}
+
+.status[data-busy='true'] {
+  color: var(--text);
+}
+
+.panel-foot {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+
+/* ── Pick confirmation, in the same square language as the panel ── */
+.pick-popup .maplibregl-popup-content {
+  padding: 0;
+  border-radius: 2px;
+  border: 1px solid var(--text);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+  background: var(--surface);
+}
+
+.pick-popup .maplibregl-popup-tip {
+  display: none;
+}
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  min-width: 168px;
+}
+
+.pick-coords {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--text-2);
+  padding: 8px 10px 7px;
+  border-bottom: 1px solid var(--border);
+}
+
+.pick-confirm {
+  border: none;
+  border-radius: 0;
+  background: var(--text);
+  color: #ffffff;
+  font-size: 12px;
+  padding: 9px 10px;
+  text-align: center;
+}
+
+.pick-confirm:hover {
+  background: #000000;
+}
+
+/* ── Stage ── */
+.stage {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  /* Without min-height:0 a grid item refuses to shrink below its content, and the
+     poster preview pushes the whole page into a scrollbar. */
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.map-wrap {
+  position: relative;
+  border-right: 1px solid var(--border);
+  min-height: 0;
+}
+
+#map {
+  position: absolute;
+  inset: 0;
+}
+
+.preview-wrap {
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  background: var(--bg-alt);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.preview {
+  max-width: 100%;
+  max-height: 100%;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
+  background: #ffffff;
+  line-height: 0;
+}
+
+.preview svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 1180px) {
+  body {
+    overflow: auto;
+  }
+  #app {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+  .panel {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .stage {
+    grid-template-columns: 1fr;
+    overflow: visible;
+  }
+  .map-wrap {
+    height: 46vh;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .preview-wrap {
+    padding: 20px;
+    height: 70vh;
+  }
+}
