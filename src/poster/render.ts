@@ -31,7 +31,7 @@ export const CHROME_ID = 'poster-chrome'
  * view swaps them independently, so typing a title does not re-project a whole city.
  */
 export function renderPoster(spec: PosterSpec): string {
-  const layout = layoutFor(spec.aspect, spec.composition, spec.mapFrame)
+  const layout = layoutFor(spec.aspect, spec.composition)
   const { theme } = spec
   const fading = spec.composition === 'fade'
 
@@ -126,7 +126,7 @@ function projectGeometry(spec: PosterSpec, layout: Layout): ProjectedGeometry {
 }
 
 /** The map layer: geometry from cache, styling applied fresh. */
-export function renderMapBody(spec: PosterSpec, layout = layoutFor(spec.aspect, spec.composition, spec.mapFrame)): string {
+export function renderMapBody(spec: PosterSpec, layout = layoutFor(spec.aspect, spec.composition)): string {
   const { theme } = spec
   const style = resolveRoadStyle(spec.roads, spec.widthKm, spec.printWidthMm, theme.dark)
   const projected = projectGeometry(spec, layout)
@@ -179,7 +179,7 @@ export function renderMapBody(spec: PosterSpec, layout = layoutFor(spec.aspect, 
 }
 
 /** The cheap half: outer frame and the caption block. */
-export function renderChrome(spec: PosterSpec, layout = layoutFor(spec.aspect, spec.composition, spec.mapFrame)): string {
+export function renderChrome(spec: PosterSpec, layout = layoutFor(spec.aspect, spec.composition)): string {
   const { theme } = spec
   const parts: string[] = [
     `<rect x="${r(layout.frame.x)}" y="${r(layout.frame.y)}" width="${r(layout.frame.w)}" height="${r(layout.frame.h)}" fill="none" stroke="${theme.ink}" stroke-width="${r(layout.width * 0.0022, 2)}"/>`,

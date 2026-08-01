@@ -30,7 +30,7 @@ export interface Layout {
 
 export const POSTER_WIDTH = 1000
 
-export function layoutFor(aspect: number, composition: Composition, mapFrame: boolean): Layout {
+export function layoutFor(aspect: number, composition: Composition): Layout {
   const width = POSTER_WIDTH
   const height = width / aspect
 
@@ -47,14 +47,11 @@ export function layoutFor(aspect: number, composition: Composition, mapFrame: bo
   const textZone = composition === 'mapOnly' ? 0 : frame.h * 0.155
   const innerH = frame.h - inset * 2 - textZone
 
-  // The map frame hugs the map; the map itself sits just inside it.
-  const framePad = mapFrame ? width * 0.012 : 0
-  const map = {
-    x: innerX + framePad,
-    y: innerY + framePad,
-    w: innerW - framePad * 2,
-    h: innerH - framePad * 2,
-  }
+  // The keyline sits exactly on the map's edge rather than around it with a gap. A band
+  // of paper between the map and its own border reads as a mistake — the line is meant to
+  // be the map's edge, not a second frame floating outside it. Both rectangles are
+  // therefore the same.
+  const map = { x: innerX, y: innerY, w: innerW, h: innerH }
 
   const titleSize = Math.min(width * 0.088, innerW * 0.11)
   const subtitleSize = width * 0.018
