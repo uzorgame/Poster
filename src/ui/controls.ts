@@ -182,7 +182,7 @@ function template(state: ControlState): string {
     <section class="group">
       <label class="label" for="query">01 / Place</label>
       <form id="search-form" class="search">
-        <input id="query" type="search" placeholder="New York, Tokyo, Vinnytsia…" autocomplete="off" />
+        <input id="query" type="search" placeholder="New York" autocomplete="off" />
         <button type="submit">Find</button>
       </form>
       <p class="hint">Or click the map and confirm.</p>

@@ -36,6 +36,8 @@ export interface Line {
 
 export interface Area {
   kind: 'water' | 'green'
+  /** Open sea reads differently from a river or a lake, so they are kept apart. */
+  water?: 'ocean' | 'inland'
   rings: [number, number][][]
 }
 
@@ -164,8 +166,16 @@ function collect(
   const water = tile.layers['water']
   if (water) {
     for (let i = 0; i < water.length; i++) {
-      const rings = toLatLonLines(water.feature(i), z, x, y).filter((r) => r.length > 2)
-      if (rings.length) out.areas.push({ kind: 'water', rings })
+      const feature = water.feature(i)
+      const cls = String(feature.properties['class'] ?? '')
+      const rings = toLatLonLines(feature, z, x, y).filter((r) => r.length > 2)
+      if (rings.length) {
+        out.areas.push({
+          kind: 'water',
+          water: cls === 'ocean' ? 'ocean' : 'inland',
+          rings,
+        })
+      }
     }
   }
 

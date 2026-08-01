@@ -203,5 +203,10 @@ function slug(value: string): string {
 
 window.addEventListener('resize', () => picker.resize())
 
+// The panel and the map are built once at module scope, so a hot update would leave the
+// old DOM on screen wired to listeners from the previous module instance — controls that
+// look fine and do nothing. A full reload is the honest behaviour here.
+if (import.meta.hot) import.meta.hot.accept(() => location.reload())
+
 redraw()
 scheduleFetch()
