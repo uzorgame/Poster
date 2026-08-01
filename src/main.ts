@@ -17,6 +17,14 @@ const app = document.querySelector<HTMLDivElement>('#app')!
 // 40°42'46"N 74°00'22"W — lower Manhattan.
 const DEFAULT_CENTER: LatLon = { lat: 40.712778, lon: -74.006111 }
 
+/**
+ * The opening view is a deliberate composition, not a neutral one: a first-time visitor
+ * should land on something worth looking at rather than on a blank set of defaults.
+ *
+ * Everything here is a starting point only. Nothing in the app writes back into this
+ * state on its own — changing the location, the paper or the theme never re-decides a
+ * choice the user has already made.
+ */
 const state: ControlState = {
   query: '',
   formatId: '50x70',
@@ -25,16 +33,18 @@ const state: ControlState = {
   widthKm: 12,
   title: 'New York',
   showCoordinates: true,
-  composition: 'caption',
-  mapFrame: false,
+  composition: 'fade',
+  mapFrame: true,
   contrast: 'graphic',
   secondary: 'mid',
   service: 'normal',
   paths: false,
   fabric: 'normal',
   halo: 'subtle',
-  water: 'tint',
-  green: 'subtle',
+  water: 'deep',
+  // Green competes with the street fabric on white paper and adds little; it earns its
+  // place on the darker themes, where the user can switch it on.
+  green: 'off',
 }
 
 let center: LatLon = DEFAULT_CENTER
