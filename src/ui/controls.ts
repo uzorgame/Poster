@@ -1,5 +1,13 @@
 import { FORMATS, type Orientation } from '../poster/formats'
-import { THEMES } from '../poster/style'
+import { THEMES, type GreenStyle, type WaterStyle } from '../poster/style'
+import type { Composition } from '../poster/layout'
+import type {
+  Contrast,
+  FabricWeight,
+  Halo,
+  SecondaryRole,
+  ServiceLevel,
+} from '../poster/roadStyle'
 
 export interface ControlState {
   query: string
@@ -9,12 +17,26 @@ export interface ControlState {
   widthKm: number
   title: string
   showCoordinates: boolean
+  composition: Composition
+  mapFrame: boolean
+  contrast: Contrast
+  secondary: SecondaryRole
+  service: ServiceLevel
+  paths: boolean
+  fabric: FabricWeight
+  halo: Halo
+  water: WaterStyle
+  green: GreenStyle
 }
 
+export type Cause = 'search' | 'geometry' | 'style' | 'caption'
+
 /**
- * Builds the control panel and reports changes. Deliberately a plain DOM module: the
- * whole app is one screen, and a framework here would be more ceremony than the
- * problem deserves.
+ * The control panel. Plain DOM on purpose: the whole app is one screen, and a framework
+ * here would be more ceremony than the problem deserves.
+ *
+ * Changes are reported with a cause so the caller knows how much work is warranted —
+ * retyping a title must not trigger the same path as moving the map.
  */
 export class Controls {
   readonly element: HTMLElement
@@ -36,8 +58,7 @@ export class Controls {
 
   setTitle(title: string): void {
     this.state.title = title
-    const input = this.q<HTMLInputElement>('#title')
-    input.value = title
+    this.q<HTMLInputElement>('#title').value = title
   }
 
   setBusy(busy: boolean, message?: string): void {
@@ -47,8 +68,7 @@ export class Controls {
   }
 
   private wire(): void {
-    const form = this.q<HTMLFormElement>('#search-form')
-    form.addEventListener('submit', (event) => {
+    this.q<HTMLFormElement>('#search-form').addEventListener('submit', (event) => {
       event.preventDefault()
       this.state.query = this.q<HTMLInputElement>('#query').value.trim()
       if (this.state.query) this.emit('search')
@@ -59,37 +79,34 @@ export class Controls {
       this.emit('geometry')
     })
 
-    this.element.querySelectorAll<HTMLButtonElement>('[data-orientation]').forEach((button) => {
-      button.addEventListener('click', () => {
-        this.state.orientation = button.dataset.orientation as Orientation
-        this.element
-          .querySelectorAll('[data-orientation]')
-          .forEach((b) => b.classList.toggle('active', b === button))
-        this.emit('geometry')
-      })
-    })
-
     const scale = this.q<HTMLInputElement>('#scale')
     scale.addEventListener('input', () => {
       this.state.widthKm = sliderToKm(Number(scale.value))
       this.q<HTMLElement>('#scale-value').textContent = formatKm(this.state.widthKm)
-      this.emit('scale-preview')
     })
     scale.addEventListener('change', () => this.emit('geometry'))
 
-    this.element.querySelectorAll<HTMLButtonElement>('[data-theme]').forEach((button) => {
-      button.addEventListener('click', () => {
-        this.state.themeId = button.dataset.theme!
-        this.element
-          .querySelectorAll('[data-theme]')
-          .forEach((b) => b.classList.toggle('active', b === button))
-        this.emit('style')
+    // Every segmented group declares which state key it drives and how much work a change
+    // to it costs, so adding a control never means touching this wiring again.
+    this.element.querySelectorAll<HTMLElement>('[data-group]').forEach((group) => {
+      const key = group.dataset.group as keyof ControlState
+      const cause = (group.dataset.cause ?? 'style') as Cause
+      group.querySelectorAll<HTMLButtonElement>('button[data-value]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const raw = button.dataset.value!
+          const parsed = raw === 'true' ? true : raw === 'false' ? false : raw
+          ;(this.state[key] as unknown) = parsed
+          group
+            .querySelectorAll('button[data-value]')
+            .forEach((b) => b.classList.toggle('active', b === button))
+          this.emit(cause)
+        })
       })
     })
 
     this.q<HTMLInputElement>('#title').addEventListener('input', (event) => {
       this.state.title = (event.target as HTMLInputElement).value
-      this.emit('style')
+      this.emit('caption')
     })
 
     this.q<HTMLInputElement>('#coords').addEventListener('change', (event) => {
@@ -109,11 +126,9 @@ export class Controls {
   }
 }
 
-export type Cause = 'search' | 'geometry' | 'style' | 'scale-preview'
-
 /**
- * Logarithmic scale: the interesting range runs from a single neighbourhood to a whole
- * metro area, and a linear slider would spend most of its travel in sizes nobody prints.
+ * Logarithmic scale: the useful range runs from one neighbourhood to a whole metro area,
+ * and a linear slider would spend most of its travel in sizes nobody prints.
  */
 export function sliderToKm(value: number): number {
   const km = 0.8 * Math.pow(120 / 0.8, value / 100)
@@ -128,15 +143,34 @@ export function formatKm(km: number): string {
   return km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`
 }
 
+interface Segment {
+  value: string
+  label: string
+}
+
+function segmented(
+  key: keyof ControlState,
+  current: unknown,
+  segments: Segment[],
+  cause: Cause = 'style',
+): string {
+  const buttons = segments
+    .map(
+      (s) =>
+        `<button type="button" data-value="${s.value}" class="${String(current) === s.value ? 'active' : ''}">${s.label}</button>`,
+    )
+    .join('')
+  return `<div class="segmented" data-group="${key}" data-cause="${cause}">${buttons}</div>`
+}
+
 function template(state: ControlState): string {
   const formats = FORMATS.map(
-    (f) =>
-      `<option value="${f.id}" ${f.id === state.formatId ? 'selected' : ''}>${f.label}</option>`,
+    (f) => `<option value="${f.id}" ${f.id === state.formatId ? 'selected' : ''}>${f.label}</option>`,
   ).join('')
 
   const themes = THEMES.map(
     (t) =>
-      `<button type="button" data-theme="${t.id}" class="swatch ${t.id === state.themeId ? 'active' : ''}" title="${t.label}"><span style="background:${t.background};border-color:${t.ink}"></span>${t.label}</button>`,
+      `<button type="button" data-value="${t.id}" class="swatch ${t.id === state.themeId ? 'active' : ''}"><span style="background:${t.background};border-color:${t.ink}"></span>${t.label}</button>`,
   ).join('')
 
   return `
@@ -148,10 +182,10 @@ function template(state: ControlState): string {
     <section class="group">
       <label class="label" for="query">01 / Place</label>
       <form id="search-form" class="search">
-        <input id="query" type="search" placeholder="Vinnytsia, London, Madrid…" autocomplete="off" />
+        <input id="query" type="search" placeholder="New York, Tokyo, Vinnytsia…" autocomplete="off" />
         <button type="submit">Find</button>
       </form>
-      <p class="hint">Or just drag the map.</p>
+      <p class="hint">Or click the map and confirm.</p>
     </section>
 
     <section class="group">
@@ -162,23 +196,97 @@ function template(state: ControlState): string {
 
     <section class="group">
       <label class="label" for="format">03 / Format</label>
-      <div class="row">
-        <select id="format">${formats}</select>
-        <div class="segmented">
-          <button type="button" data-orientation="portrait" class="${state.orientation === 'portrait' ? 'active' : ''}">Portrait</button>
-          <button type="button" data-orientation="landscape" class="${state.orientation === 'landscape' ? 'active' : ''}">Landscape</button>
-        </div>
-      </div>
+      <select id="format">${formats}</select>
+      ${segmented('orientation', state.orientation, [
+        { value: 'portrait', label: 'Portrait' },
+        { value: 'landscape', label: 'Landscape' },
+      ], 'geometry')}
     </section>
 
     <section class="group">
-      <label class="label">04 / Style</label>
-      <div class="swatches">${themes}</div>
+      <label class="label">04 / Paper</label>
+      <div class="swatches" data-group="themeId" data-cause="style">${themes}</div>
     </section>
 
     <section class="group">
-      <label class="label" for="title">05 / Text</label>
-      <input id="title" type="text" value="${escapeAttr(state.title)}" placeholder="City name" />
+      <label class="label">05 / Composition</label>
+      ${segmented('composition', state.composition, [
+        { value: 'caption', label: 'Caption' },
+        { value: 'fade', label: 'Fade' },
+        { value: 'mapOnly', label: 'Map only' },
+      ])}
+      <div class="sub-label">Inner map frame</div>
+      ${segmented('mapFrame', state.mapFrame, [
+        { value: 'false', label: 'None' },
+        { value: 'true', label: 'Keyline' },
+      ])}
+    </section>
+
+    <details class="group advanced" open>
+      <summary class="label">06 / Street detail</summary>
+
+      <div class="sub-label">Contrast</div>
+      ${segmented('contrast', state.contrast, [
+        { value: 'soft', label: 'Soft' },
+        { value: 'balanced', label: 'Balanced' },
+        { value: 'graphic', label: 'Graphic' },
+        { value: 'extreme', label: 'Extreme' },
+      ])}
+
+      <div class="sub-label">Secondary roads</div>
+      ${segmented('secondary', state.secondary, [
+        { value: 'arterial', label: 'Major' },
+        { value: 'mid', label: 'Mid' },
+        { value: 'fabric', label: 'Fabric' },
+      ])}
+
+      <div class="sub-label">Courtyard &amp; service roads</div>
+      ${segmented('service', state.service, [
+        { value: 'hidden', label: 'Off' },
+        { value: 'faint', label: 'Faint' },
+        { value: 'normal', label: 'Normal' },
+        { value: 'prominent', label: 'Strong' },
+      ])}
+
+      <div class="sub-label">Street fabric weight</div>
+      ${segmented('fabric', state.fabric, [
+        { value: 'whisper', label: 'Whisper' },
+        { value: 'light', label: 'Light' },
+        { value: 'normal', label: 'Normal' },
+        { value: 'bold', label: 'Bold' },
+      ])}
+
+      <div class="sub-label">Arterial halo</div>
+      ${segmented('halo', state.halo, [
+        { value: 'off', label: 'Off' },
+        { value: 'subtle', label: 'Subtle' },
+        { value: 'strong', label: 'Strong' },
+      ])}
+
+      <div class="sub-label">Footpaths &amp; tracks</div>
+      ${segmented('paths', state.paths, [
+        { value: 'false', label: 'Off' },
+        { value: 'true', label: 'On' },
+      ])}
+
+      <div class="sub-label">Water</div>
+      ${segmented('water', state.water, [
+        { value: 'off', label: 'Off' },
+        { value: 'tint', label: 'Tint' },
+        { value: 'deep', label: 'Deep' },
+      ])}
+
+      <div class="sub-label">Parks &amp; green</div>
+      ${segmented('green', state.green, [
+        { value: 'off', label: 'Off' },
+        { value: 'subtle', label: 'Subtle' },
+        { value: 'visible', label: 'Visible' },
+      ])}
+    </details>
+
+    <section class="group">
+      <label class="label" for="title">07 / Text</label>
+      <input id="title" type="text" value="${escapeAttr(state.title)}" placeholder="Any language" />
       <label class="checkbox">
         <input id="coords" type="checkbox" ${state.showCoordinates ? 'checked' : ''} />
         Show coordinates
@@ -192,7 +300,8 @@ function template(state: ControlState): string {
     </section>
 
     <footer class="panel-foot">
-      Map data © OpenStreetMap contributors. Open source.
+      <span>Built by <a href="https://uz-or.com" target="_blank" rel="noopener">Nahreba Mykhailo</a></span>
+      <span>Map data © OpenStreetMap contributors. Open source.</span>
     </footer>
   `
 }

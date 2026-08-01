@@ -5,13 +5,17 @@ import { bboxFor, type LatLon } from './data/geometry'
 import { EMPTY_MAP_DATA, fetchMapData, type MapData } from './data/tiles'
 import { aspectRatio, findFormat, sizeMm } from './poster/formats'
 import { downloadPng, downloadSvg } from './poster/export'
-import { coordinateLine, renderPoster } from './poster/render'
+import { coordinateLine, type PosterSpec } from './poster/render'
 import { findTheme } from './poster/style'
 import { Controls, type Cause, type ControlState } from './ui/controls'
 import { searchPlace } from './ui/geocode'
 import { Picker } from './ui/picker'
+import { PosterView } from './ui/PosterView'
 
 const app = document.querySelector<HTMLDivElement>('#app')!
+
+// 40°42'46"N 74°00'22"W — lower Manhattan.
+const DEFAULT_CENTER: LatLon = { lat: 40.712778, lon: -74.006111 }
 
 const state: ControlState = {
   query: '',
@@ -19,14 +23,26 @@ const state: ControlState = {
   orientation: 'portrait',
   themeId: 'paper',
   widthKm: 12,
-  title: 'Vinnytsia',
+  title: 'New York',
   showCoordinates: true,
+  composition: 'caption',
+  mapFrame: false,
+  contrast: 'graphic',
+  secondary: 'mid',
+  service: 'normal',
+  paths: false,
+  fabric: 'normal',
+  halo: 'subtle',
+  water: 'tint',
+  green: 'subtle',
 }
 
-let center: LatLon = { lat: 49.2331, lon: 28.4682 }
+let center: LatLon = DEFAULT_CENTER
 let data: MapData = EMPTY_MAP_DATA
+let dataVersion = 0
 let inFlight: AbortController | null = null
 let fetchTimer: number | undefined
+let redrawTimer: number | undefined
 let lastFetchKey = ''
 
 const controls = new Controls(state, onControlChange)
@@ -46,29 +62,51 @@ const picker = new Picker(document.querySelector<HTMLElement>('#map')!, center, 
   scheduleFetch()
 })
 
-const preview = document.querySelector<HTMLElement>('#preview')!
+const previewEl = document.querySelector<HTMLElement>('#preview')!
+const view = new PosterView(previewEl)
 
-/** Everything that does not need new map data: layout, theme, text. */
-function redraw(): void {
+function buildSpec(): PosterSpec {
   const s = controls.value
   const format = findFormat(s.formatId)
+  const [printWidthMm] = sizeMm(format, s.orientation)
   const aspect = aspectRatio(format, s.orientation)
-  const bbox = bboxFor(center, s.widthKm, aspect)
-  picker.showBbox(bbox)
-
-  const svg = renderPoster({
+  return {
     data,
-    bbox,
+    bbox: bboxFor(center, s.widthKm, aspect),
     center,
     widthKm: s.widthKm,
     aspect,
+    printWidthMm,
     theme: findTheme(s.themeId),
+    roads: {
+      contrast: s.contrast,
+      secondary: s.secondary,
+      service: s.service,
+      paths: s.paths,
+      fabric: s.fabric,
+      halo: s.halo,
+    },
+    water: s.water,
+    green: s.green,
+    composition: s.composition,
+    mapFrame: s.mapFrame,
     title: s.title,
     subtitle: coordinateLine(center),
     showCoordinates: s.showCoordinates,
-  })
-  preview.innerHTML = svg
-  preview.style.aspectRatio = String(aspect)
+  }
+}
+
+function redraw(): void {
+  const spec = buildSpec()
+  picker.showBbox(spec.bbox)
+  view.update(spec, dataVersion)
+  previewEl.style.aspectRatio = String(spec.aspect)
+}
+
+/** Typing is continuous; repainting on every keystroke is not worth it. */
+function scheduleRedraw(): void {
+  window.clearTimeout(redrawTimer)
+  redrawTimer = window.setTimeout(redraw, 120)
 }
 
 function scheduleFetch(): void {
@@ -77,12 +115,8 @@ function scheduleFetch(): void {
 }
 
 async function runFetch(): Promise<void> {
-  const s = controls.value
-  const aspect = aspectRatio(findFormat(s.formatId), s.orientation)
-  const bbox = bboxFor(center, s.widthKm, aspect)
-  const key = [bbox.south, bbox.west, bbox.north, bbox.east]
-    .map((v) => v.toFixed(4))
-    .join(',')
+  const bbox = buildSpec().bbox
+  const key = [bbox.south, bbox.west, bbox.north, bbox.east].map((v) => v.toFixed(4)).join(',')
   if (key === lastFetchKey) return
 
   inFlight?.abort()
@@ -92,8 +126,9 @@ async function runFetch(): Promise<void> {
 
   try {
     data = await fetchMapData(bbox, controller.signal)
+    dataVersion++
     lastFetchKey = key
-    controls.setBusy(false, `${data.lines.length.toLocaleString()} lines`)
+    controls.setBusy(false, `${data.lines.length.toLocaleString('en')} lines`)
     redraw()
   } catch (error) {
     if (controller.signal.aborted) return
@@ -109,15 +144,18 @@ function onControlChange(_next: ControlState, cause: Cause): void {
     void runSearch()
     return
   }
+  if (cause === 'caption') {
+    scheduleRedraw()
+    return
+  }
   redraw()
   if (cause === 'geometry') scheduleFetch()
 }
 
 async function runSearch(): Promise<void> {
-  const query = controls.value.query
   controls.setBusy(true, 'Searching…')
   try {
-    const [best] = await searchPlace(query)
+    const [best] = await searchPlace(controls.value.query)
     if (!best) {
       controls.setBusy(false, 'Nothing found.')
       return
@@ -136,7 +174,7 @@ async function runSearch(): Promise<void> {
 }
 
 controls.element.querySelector('#download-svg')!.addEventListener('click', () => {
-  downloadSvg(preview.innerHTML, slug(controls.value.title))
+  downloadSvg(view.markup(), slug(controls.value.title))
 })
 
 controls.element.querySelector('#download-png')!.addEventListener('click', async () => {
@@ -144,7 +182,7 @@ controls.element.querySelector('#download-png')!.addEventListener('click', async
   const [wMm, hMm] = sizeMm(findFormat(s.formatId), s.orientation)
   controls.setBusy(true, 'Rendering PNG…')
   try {
-    await downloadPng(preview.innerHTML, slug(s.title), wMm, hMm, 300)
+    await downloadPng(view.markup(), slug(s.title), wMm, hMm, 300)
     controls.setBusy(false, '')
   } catch (error) {
     controls.setBusy(false, 'PNG export failed.')

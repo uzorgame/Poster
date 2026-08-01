@@ -1,8 +1,10 @@
-import type { RoadClass } from '../data/tiles'
-
 /**
- * Poster themes. Stroke widths are in poster units (the map area is 1000 wide), so a
- * theme looks the same whether it ends up on a postcard or on A1.
+ * Poster themes.
+ *
+ * Water carries far more contrast than a first attempt suggests: at the same lightness as
+ * the street fabric, land and water simply do not separate. The areal ladder that works
+ * on a light ground is paper > green > street fabric > water, with water clearly the
+ * darkest area fill on the sheet.
  */
 export interface Theme {
   id: string
@@ -11,8 +13,7 @@ export interface Theme {
   ink: string
   water: string
   green: string
-  /** Multiplies every stroke — some inks need more weight to read on paper. */
-  weight: number
+  dark: boolean
 }
 
 export const THEMES: Theme[] = [
@@ -21,63 +22,71 @@ export const THEMES: Theme[] = [
     label: 'Paper',
     background: '#ffffff',
     ink: '#111111',
-    water: '#e8eaec',
-    green: '#f2f4f0',
-    weight: 1,
-  },
-  {
-    id: 'ink',
-    label: 'Ink',
-    background: '#0f1115',
-    ink: '#f2f2f2',
-    water: '#1c2029',
-    green: '#161a20',
-    weight: 1.08,
-  },
-  {
-    id: 'blueprint',
-    label: 'Blueprint',
-    background: '#10243f',
-    ink: '#cfe3ff',
-    water: '#17325a',
-    green: '#14294a',
-    weight: 1.05,
+    water: '#c9ced2',
+    green: '#edf0e8',
+    dark: false,
   },
   {
     id: 'sand',
     label: 'Sand',
-    background: '#f6f1e7',
-    ink: '#2b2621',
-    water: '#e2ddd0',
-    green: '#eae5d6',
-    weight: 1,
+    background: '#f4efe6',
+    ink: '#23201c',
+    water: '#ccc5b7',
+    green: '#ebe6d8',
+    dark: false,
+  },
+  {
+    id: 'ink',
+    label: 'Ink',
+    background: '#12151a',
+    ink: '#f2f3f5',
+    water: '#232a33',
+    green: '#1a1f26',
+    dark: true,
+  },
+  {
+    id: 'blueprint',
+    label: 'Blueprint',
+    background: '#0f2740',
+    ink: '#eaf1f8',
+    water: '#17355a',
+    green: '#14304f',
+    dark: true,
   },
 ]
 
-/** Relative line weights. The hierarchy is what makes a map read as a city, not a mesh. */
-const WIDTHS: Record<RoadClass, number> = {
-  motorway: 2.2,
-  trunk: 1.9,
-  primary: 1.5,
-  secondary: 1.1,
-  tertiary: 0.8,
-  residential: 0.5,
-  service: 0.32,
-  path: 0.24,
-}
-
-/**
- * Stroke width in poster units.
- *
- * The scale factor keeps a wide-area poster from turning into a solid block: when the
- * same 1000 units cover 60 km instead of 3 km, every road has to get thinner or the
- * ink merges.
- */
-export function strokeWidth(cls: RoadClass, widthKm: number, theme: Theme): number {
-  const density = Math.min(1.35, Math.max(0.45, 6 / widthKm ** 0.55))
-  return WIDTHS[cls] * density * theme.weight
-}
+export type WaterStyle = 'off' | 'tint' | 'deep'
+export type GreenStyle = 'off' | 'subtle' | 'visible'
 
 export function findTheme(id: string): Theme {
   return THEMES.find((t) => t.id === id) ?? THEMES[0]
+}
+
+/** Water at `deep` moves up to the tertiary-road value — the strongest move in the genre. */
+export function waterFill(theme: Theme, style: WaterStyle): string | null {
+  if (style === 'off') return null
+  if (style === 'tint') return theme.water
+  return mix(theme.ink, theme.background, theme.dark ? 0.72 : 0.52)
+}
+
+export function greenFill(theme: Theme, style: GreenStyle): string | null {
+  if (style === 'off') return null
+  return style === 'subtle' ? mix(theme.green, theme.background, 0.45) : theme.green
+}
+
+/** Linear blend in sRGB; good enough for tints this close together. */
+export function mix(a: string, b: string, t: number): string {
+  const [ar, ag, ab] = hexToRgb(a)
+  const [br, bg, bb] = hexToRgb(b)
+  const c = (x: number, y: number) => Math.round(x + (y - x) * t)
+  return rgbToHex(c(ar, br), c(ag, bg), c(ab, bb))
+}
+
+function hexToRgb(hex: string): [number, number, number] {
+  const v = parseInt(hex.slice(1), 16)
+  return [(v >> 16) & 255, (v >> 8) & 255, v & 255]
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')
 }
