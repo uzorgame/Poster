@@ -1,5 +1,6 @@
 import maplibregl, { type Map as MapLibreMap, type Popup } from 'maplibre-gl'
 import type { Bbox, LatLon } from '../data/geometry'
+import { AttributionControl } from './AttributionControl'
 
 /**
  * The location picker.
@@ -35,7 +36,10 @@ export class Picker {
     })
 
     this.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
-    this.map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left')
+    this.map.addControl(
+      new AttributionControl(['© OpenStreetMap contributors', '© CARTO']),
+      'bottom-left',
+    )
 
     this.map.on('load', () => {
       this.map.addSource('frame', { type: 'geojson', data: emptyFeature() })

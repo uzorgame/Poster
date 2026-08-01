@@ -295,6 +295,76 @@ input[type='range'] {
   border-bottom-color: var(--border-strong);
 }
 
+/* ── Map controls, squared off to match the panel ── */
+.attrib {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  box-shadow: none !important;
+  background: none !important;
+}
+
+.attrib-toggle {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--text-2);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.attrib-toggle:hover,
+.attrib.open .attrib-toggle {
+  color: #ffffff;
+  background: var(--text);
+  border-color: var(--text);
+}
+
+.attrib-text {
+  display: none;
+  align-items: center;
+  padding: 0 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  color: var(--text-2);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  white-space: nowrap;
+}
+
+.attrib.open .attrib-text {
+  display: flex;
+}
+
+.attrib-text a {
+  color: inherit;
+}
+
+/* MapLibre's own zoom buttons, brought into the same language. */
+.maplibregl-ctrl-group {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--border);
+}
+
+.maplibregl-ctrl-group button {
+  border-radius: 0 !important;
+  width: 22px;
+  height: 22px;
+}
+
 /* ── Pick confirmation, in the same square language as the panel ── */
 .pick-popup .maplibregl-popup-content {
   padding: 0;
