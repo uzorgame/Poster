@@ -300,7 +300,16 @@ function template(state: ControlState): string {
     </section>
 
     <footer class="panel-foot">
-      <span>Built by <a href="https://uz-or.com" target="_blank" rel="noopener">Nahreba Mykhailo</a></span>
+      <a class="author" href="https://uz-or.com/" target="_blank" rel="noopener">
+        <span class="author-ico">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#0a0a0a"/><polygon fill="#fff" points="12,52 12,12 24,12 40,36 40,12 52,12 52,52 40,52 24,28 24,52"/></svg>
+        </span>
+        <span class="author-txt">
+          <b>Mykhailo Nahreba</b>
+          <em>Author · see the portfolio</em>
+        </span>
+        <svg class="author-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8.5 7H17v8.5"/></svg>
+      </a>
       <span>Map data © OpenStreetMap contributors. Open source.</span>
     </footer>
   `
