@@ -26,7 +26,7 @@ export class AttributionControl implements IControl {
     // The licence is satisfied by a link people can actually follow, not by the word
     // "contributors" sitting in a corner.
     text.innerHTML =
-      '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · © CARTO'
+      '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>'
 
     toggle.addEventListener('click', () => {
       const open = container.classList.toggle('open')

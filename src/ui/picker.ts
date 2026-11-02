@@ -18,18 +18,8 @@ export class Picker {
   constructor(container: HTMLElement, center: LatLon, onPick: (center: LatLon) => void) {
     this.map = new maplibregl.Map({
       container,
-      style: {
-        version: 8,
-        sources: {
-          base: {
-            type: 'raster',
-            tiles: ['https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png'],
-            tileSize: 256,
-            attribution: '© OpenStreetMap contributors © CARTO',
-          },
-        },
-        layers: [{ id: 'base', type: 'raster', source: 'base' }],
-      },
+      // CARTO raster tiles now demand an API key; OpenFreeMap is keyless and already feeds the poster.
+      style: 'https://tiles.openfreemap.org/styles/positron',
       center: [center.lon, center.lat],
       zoom: 11,
       attributionControl: false,
